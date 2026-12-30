@@ -1,12 +1,23 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, jsonify
 from flask_cors import CORS
 from app.config import Config
 
 def create_app():
-    app = Flask(__name__, template_folder='../templates', static_folder='../static')
+    app = Flask(__name__, template_folder='../templates', static_folder='../public/static', static_url_path='/static')
     app.config.from_object(Config)
     
     CORS(app)
+
+    from app.database import DatabaseUnavailable
+
+    @app.errorhandler(DatabaseUnavailable)
+    def database_unavailable(error):
+        return jsonify({"success": False, "error": "Account storage is temporarily unavailable. Check the server configuration."}), 503
+
+    @app.route('/api/health')
+    def health():
+        # Liveness must not depend on a database or external weather API.
+        return jsonify({"success": True, "status": "ok"})
 
     # Register Blueprints
     from app.routes.weather_routes import weather_bp

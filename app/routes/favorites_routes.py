@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from app.services.auth_service import AuthService
-from app.database import db_manager
+from app.database import DatabaseUnavailable, db_manager
 
 favorites_bp = Blueprint('favorites', __name__)
 
@@ -26,6 +26,8 @@ def get_favorites():
             fetch_all=True
         ) or []
         return jsonify({"success": True, "favorites": favs, "guest": False})
+    except DatabaseUnavailable:
+        raise
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -61,6 +63,8 @@ def add_favorite():
             commit=True
         )
         return jsonify({"success": True, "id": fav_id, "message": "Added to favorites"})
+    except DatabaseUnavailable:
+        raise
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -77,5 +81,7 @@ def remove_favorite(city_name):
             commit=True
         )
         return jsonify({"success": True, "message": "Removed from favorites"})
+    except DatabaseUnavailable:
+        raise
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
