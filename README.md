@@ -41,3 +41,14 @@ For a traditional Python host, use the Procfile/Gunicorn startup command. SQLite
 ## Tests
 
 `python -m unittest discover -s tests -v` runs offline deployment and account smoke tests without requiring the weather provider or a live MySQL instance. For live weather API checks, start the server then run `python test_backend_api.py`.
+
+## Deploy the frontend to Netlify
+
+SkyCast has a Flask/Python API, which remains on a Python-capable host such as Vercel. Netlify serves the existing HTML, CSS and JavaScript, and proxies same-origin `/api/*` requests to that backend.
+
+1. Link the SkyCast GitHub repository in Netlify.
+2. Set `SKYCAST_API_ORIGIN` to the exact HTTPS production URL of the working Flask app (without a path).
+3. Keep the configuration in `netlify.toml` and deploy. Its build uses `python scripts/build_netlify.py` and publishes only `netlify-dist`.
+4. Visit the deployed site and check `/api/health`, weather and guest favorites. If you configured persistent accounts on the backend, verify registration/login and saved favorites.
+
+MySQL credentials and JWT secrets belong on Vercel, not in the Netlify build or frontend. The public backend origin is not a secret.
