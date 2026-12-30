@@ -36,6 +36,7 @@ def login():
 
 @auth_bp.route('/api/auth/me', methods=['GET'])
 def get_me():
+    AuthService.require_signing_key()
     auth_header = request.headers.get('Authorization')
     if not auth_header or not auth_header.startswith('Bearer '):
         return jsonify({"success": False, "error": "Missing or invalid token"}), 401

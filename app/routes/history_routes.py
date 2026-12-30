@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from app.services.openmeteo_service import OpenMeteoService
-from app.database import db_manager
+from app.database import DatabaseUnavailable, db_manager
 
 history_bp = Blueprint('history', __name__)
 
@@ -19,11 +19,15 @@ def get_history():
         # Also query logged database history for city if available
         logged_weather = []
         if city_name:
-            logged_weather = db_manager.execute_query(
-                "SELECT * FROM weather_history WHERE city_name = ? ORDER BY created_at DESC LIMIT 20",
-                (city_name,),
-                fetch_all=True
-            ) or []
+            try:
+                logged_weather = db_manager.execute_query(
+                    "SELECT * FROM weather_history WHERE city_name = ? ORDER BY created_at DESC LIMIT 20",
+                    (city_name,),
+                    fetch_all=True
+                ) or []
+            except DatabaseUnavailable:
+                # Public weather analytics remain available without account storage.
+                logged_weather = []
 
         return jsonify({
             "success": True,

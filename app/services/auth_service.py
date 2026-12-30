@@ -2,11 +2,12 @@ import jwt
 import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.config import Config
-from app.database import db_manager
+from app.database import DatabaseUnavailable, db_manager
 
 class AuthService:
     @staticmethod
     def register_user(username, email, password, default_city='London'):
+        AuthService.require_signing_key()
         # Check existing username or email
         existing = db_manager.execute_query(
             "SELECT id FROM users WHERE username = ? OR email = ?",
@@ -31,6 +32,7 @@ class AuthService:
 
     @staticmethod
     def login_user(email_or_username, password):
+        AuthService.require_signing_key()
         user = db_manager.execute_query(
             "SELECT * FROM users WHERE email = ? OR username = ?",
             (email_or_username, email_or_username),
@@ -52,18 +54,26 @@ class AuthService:
         }
 
     @staticmethod
+    def require_signing_key():
+        if not Config.SECRET_KEY:
+            raise DatabaseUnavailable("Authentication signing key is not configured.")
+
+    @staticmethod
     def generate_token(user_id, username):
+        AuthService.require_signing_key()
         payload = {
             "user_id": user_id,
             "username": username,
-            "exp": datetime.datetime.utcnow() + datetime.timedelta(days=7)
+            "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7)
         }
         return jwt.encode(payload, Config.SECRET_KEY, algorithm="HS256")
 
     @staticmethod
     def verify_token(token):
+        if not Config.SECRET_KEY:
+            return None
         try:
-            payload = jwt.decode(token, Config.SECRET_KEY, algorithms=["HS256"])
+            payload = jwt.decode(token, Config.SECRET_KEY, algorithms=["HS256"], options={"require": ["exp", "user_id"]})
             return payload
-        except Exception:
+        except jwt.InvalidTokenError:
             return None
